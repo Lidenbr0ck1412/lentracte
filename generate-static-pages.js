@@ -49,6 +49,9 @@ function pageDirNameRetro(slug) {
    côté serveur/Node que côté navigateur)
 ───────────────────────────────────────────── */
 
+// Bandeau posé sur une image floutée (![légende|spoiler](url))
+const SPOILER_LABEL = '<span class="spoiler-label"><span class="spoiler-badge">Spoiler</span><span class="spoiler-hint">Cliquez pour révéler</span></span>';
+
 function parseMarkdown(md) {
   if (!md) return '';
   const lines = md.split('\n');
@@ -122,22 +125,23 @@ function parseMarkdown(md) {
         const src = m[2].trim();
         const parts = rawLabel.split('|');
         const caption = parts[0].trim();
-        let position = '', wide = false, stack = false;
+        let position = '', wide = false, stack = false, spoiler = false;
         parts.slice(1).forEach(p => {
           const mod = p.trim();
-          if (mod === 'large' || mod === 'full') wide = true;
+          if (mod === 'spoiler') spoiler = true;
+          else if (mod === 'large' || mod === 'full') wide = true;
           else if (mod === 'stack') stack = true;
           else if (/^\d+%?$/.test(mod)) position = `center ${mod.replace('%', '')}%`;
         });
-        return { caption, src, position, wide, stack };
+        return { caption, src, position, wide, stack, spoiler };
       }
       if (imgs.length === 1) {
-        const { caption, src, position, wide } = parseImg(imgs[0]);
-        blocks.push(`<figure class="article-image reveal${wide ? ' wide' : ''}"><img src="${resolveImgPath(src)}" alt="${caption || 'Image'}" loading="lazy"${position ? ` style="object-position:${position}"` : ''}>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`);
+        const { caption, src, position, wide, spoiler } = parseImg(imgs[0]);
+        blocks.push(`<figure class="article-image reveal${wide ? ' wide' : ''}${spoiler ? ' spoiler' : ''}"><img src="${resolveImgPath(src)}" alt="${caption || 'Image'}" loading="lazy"${position ? ` style="object-position:${position}"` : ''}>${caption ? `<figcaption>${caption}</figcaption>` : ''}${spoiler ? SPOILER_LABEL : ''}</figure>`);
       } else {
         const parsed = imgs.map(parseImg);
         const useStack = parsed.some(p => p.stack);
-        const figs = parsed.map(({ caption, src, position }) => `<figure><img src="${resolveImgPath(src)}" alt="${caption || 'Image'}" loading="lazy"${position ? ` style="object-position:${position}"` : ''}>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`).join('');
+        const figs = parsed.map(({ caption, src, position, spoiler }) => `<figure${spoiler ? ' class="spoiler"' : ''}><img src="${resolveImgPath(src)}" alt="${caption || 'Image'}" loading="lazy"${position ? ` style="object-position:${position}"` : ''}>${caption ? `<figcaption>${caption}</figcaption>` : ''}${spoiler ? SPOILER_LABEL : ''}</figure>`).join('');
         const colCount = imgs.length === 4 ? 2 : Math.min(imgs.length, 3);
         const galleryClass = useStack ? (imgs.length >= 4 ? 'stack stack-cols-2' : 'stack') : `cols-${colCount}`;
         blocks.push(`<div class="article-gallery reveal ${galleryClass}">${figs}</div>`);
@@ -464,6 +468,7 @@ function toggleNav(){const nav=document.getElementById('mobileNav');nav.classLis
 function openLightbox(src,caption){const lb=document.getElementById('lightbox');document.getElementById('lightbox-img').src=src;document.getElementById('lightbox-caption').textContent=caption||'';lb.classList.add('open');document.body.style.overflow='hidden';}
 function closeLightbox(e){if(e&&e.target.id==='lightbox-img')return;const lb=document.getElementById('lightbox');lb.classList.remove('open');document.body.style.overflow='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
+document.addEventListener('click',function(e){var f=e.target.closest&&e.target.closest('figure.spoiler:not(.revealed)');if(!f)return;e.preventDefault();e.stopImmediatePropagation();f.classList.add('revealed');},true);
 function bindLightboxImages(){document.querySelectorAll('.article-image img, .article-gallery img').forEach(img=>{if(img.dataset.lbBound)return;img.dataset.lbBound='1';img.style.cursor='zoom-in';img.addEventListener('click',()=>{const caption=img.closest('figure')?.querySelector('figcaption')?.textContent||img.alt||'';openLightbox(img.src,caption);});});}
 function toggleSearch(){const overlay=document.getElementById('searchOverlay');overlay.classList.toggle('active');if(overlay.classList.contains('active')){setTimeout(()=>document.getElementById('searchInput').focus(),50);}else{document.getElementById('searchInput').value='';document.getElementById('searchResults').innerHTML='';}}
 let __overlayMouseDownOnSelf=false;
@@ -811,6 +816,7 @@ function shareFacebook(){window.open(\`https://www.facebook.com/sharer/sharer.ph
 function openLightbox(src,caption){const lb=document.getElementById('lightbox');document.getElementById('lightbox-img').src=src;document.getElementById('lightbox-caption').textContent=caption||'';lb.classList.add('open');document.body.style.overflow='hidden';}
 function closeLightbox(e){if(e&&e.target.id==='lightbox-img')return;const lb=document.getElementById('lightbox');lb.classList.remove('open');document.body.style.overflow='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
+document.addEventListener('click',function(e){var f=e.target.closest&&e.target.closest('figure.spoiler:not(.revealed)');if(!f)return;e.preventDefault();e.stopImmediatePropagation();f.classList.add('revealed');},true);
 function bindLightboxImages(){document.querySelectorAll('.article-image img, .article-gallery img').forEach(img=>{if(img.dataset.lbBound)return;img.dataset.lbBound='1';img.style.cursor='zoom-in';img.addEventListener('click',()=>{const caption=img.closest('figure')?.querySelector('figcaption')?.textContent||img.alt||'';openLightbox(img.src,caption);});});}
 let currentAudioClip=null;
 function toggleAudioClip(btn){const src=btn.dataset.src;const wrap=btn.closest('.audio-clip');const progressBar=wrap.querySelector('.audio-clip-progress-bar');if(currentAudioClip&&currentAudioClip.audio&&!currentAudioClip.audio.paused&&currentAudioClip.btn!==btn){currentAudioClip.audio.pause();currentAudioClip.btn.classList.remove('playing');}if(!btn._audio){btn._audio=new Audio(src);btn._audio.addEventListener('timeupdate',()=>{const pct=(btn._audio.currentTime/btn._audio.duration)*100;progressBar.style.width=pct+'%';});btn._audio.addEventListener('ended',()=>{btn.classList.remove('playing');progressBar.style.width='0%';});}if(btn._audio.paused){btn._audio.play();btn.classList.add('playing');currentAudioClip={audio:btn._audio,btn:btn};}else{btn._audio.pause();btn.classList.remove('playing');}}
