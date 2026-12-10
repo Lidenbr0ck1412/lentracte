@@ -133,6 +133,11 @@ async function redirectIfLegacyUrl() {
    Paragraphes normaux → <p>
    Première section = article-intro (Playfair italique)
 ───────────────────────────────────────────── */
+const SPOILER_LABEL = '<span class="spoiler-label"><span class="spoiler-badge">Spoiler</span><span class="spoiler-hint">Cliquez pour révéler</span></span>';
+
+/* Image spoiler (![légende|spoiler](url)) : floutée, un premier clic la révèle, le suivant ouvre la lightbox */
+document.addEventListener('click',function(e){var f=e.target.closest&&e.target.closest('figure.spoiler:not(.revealed)');if(!f)return;e.preventDefault();e.stopImmediatePropagation();f.classList.add('revealed');},true);
+
 function parseMarkdown(md) {
   if (!md) return '';
   const lines = md.split('\n');
@@ -233,25 +238,28 @@ function parseMarkdown(md) {
         let wide = false;
         let stack = false;
         let carousel = false;
+        let spoiler = false;
         parts.slice(1).forEach(p => {
           const mod = p.trim();
-          if (mod === 'large' || mod === 'full') wide = true;
+          if (mod === 'spoiler') spoiler = true;
+          else if (mod === 'large' || mod === 'full') wide = true;
           else if (mod === 'stack') stack = true;
           else if (mod === 'carousel') carousel = true;
           else if (/^\d+%?$/.test(mod)) position = `center ${mod.replace('%','')}%`;
         });
-        return { caption, src, position, wide, stack, carousel };
+        return { caption, src, position, wide, stack, carousel, spoiler };
       }
 
       if (imgs.length === 1) {
-        const { caption, src, position, wide, carousel } = parseImg(imgs[0]);
+        const { caption, src, position, wide, carousel, spoiler } = parseImg(imgs[0]);
         if (carousel) {
           blocks.push(renderCarousel([{ caption, src }]));
         } else {
           blocks.push(`
-            <figure class="article-image reveal${wide ? ' wide' : ''}">
+            <figure class="article-image reveal${wide ? ' wide' : ''}${spoiler ? ' spoiler' : ''}">
               <img src="${src}" alt="${caption || 'Image'}" loading="lazy"${position ? ` style="object-position:${position}"` : ''}>
               ${caption ? `<figcaption>${caption}</figcaption>` : ''}
+              ${spoiler ? SPOILER_LABEL : ''}
             </figure>`);
         }
       } else {
@@ -262,10 +270,11 @@ function parseMarkdown(md) {
           blocks.push(renderCarousel(parsed));
         } else {
           const useStack = parsed.some(p => p.stack);
-          const figs = parsed.map(({ caption, src, position }) => `
-            <figure>
+          const figs = parsed.map(({ caption, src, position, spoiler }) => `
+            <figure${spoiler ? ' class="spoiler"' : ''}>
               <img src="${src}" alt="${caption || 'Image'}" loading="lazy"${position ? ` style="object-position:${position}"` : ''}>
               ${caption ? `<figcaption>${caption}</figcaption>` : ''}
+              ${spoiler ? SPOILER_LABEL : ''}
             </figure>`).join('');
           const colCount = imgs.length === 4 ? 2 : Math.min(imgs.length, 3);
           const galleryClass = useStack
