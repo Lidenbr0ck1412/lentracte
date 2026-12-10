@@ -607,3 +607,40 @@ footer { background: #050505; text-align: center; padding: 20px; font-size: 11px
   .resume-bookmark svg { width: 16px; height: 16px; }
   .resume-tooltip { right: 60px; font-size: 11px; }
 }
+
+/* IMAGE SPOILER (![légende|spoiler](url)) : floutée jusqu'au clic */
+figure.spoiler {
+  overflow: hidden;
+  border-radius: 10px;
+  cursor: pointer;
+}
+figure.spoiler img {
+  filter: blur(26px) brightness(.55);
+  transform: scale(1.12);
+  transition: filter .7s ease, transform .7s ease;
+}
+figure.spoiler.revealed { cursor: auto; }
+figure.spoiler.revealed img {
+  filter: none;
+  transform: none;
+}
+figure.spoiler figcaption { transition: opacity .5s ease; }
+figure.spoiler:not(.revealed) figcaption { opacity: 0; }
+.spoiler-label {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  pointer-events: none;
+  transition: opacity .5s ease;
+}
+figure.spoiler.revealed .spoiler-label { opacity: 0; }
+.spoiler-badge {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px; letter-spacing: 3px; text-transform: uppercase;
+  color: #ffffff; background: var(--red);
+  padding: 6px 16px 4px; border-radius: 4px;
+}
+.spoiler-hint {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 12px; letter-spacing: 1px;
+  color: rgba(255,255,255,.85);
+}
